@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>敗血症早期監控系統 - SMART on FHIR Launch</title>
+    <script src="https://cdn.jsdelivr.net/npm/fhirclient@5/build/fhir-client.js"></script>
+    <style>
+        body { 
+            font-family: 'Microsoft JhengHei', sans-serif; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex; justify-content: center; align-items: center; 
+            height: 100vh; color: white; margin: 0;
+        }
+        .launch-container {
+            background: rgba(255,255,255,0.15); backdrop-filter: blur(20px);
+            border-radius: 30px; padding: 50px; text-align: center;
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+        .loader { border: 4px solid #f3f3f3; border-top: 4px solid #d63384; border-radius: 50%; width: 40px; height: 40px; animation: spin 2s linear infinite; margin: 20px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div class="launch-container">
+        <h2>🚀 敗血症監控系統</h2>
+        <div id="loader" class="loader"></div>
+        <p id="status">正在驗證 EHR 啟動憑證...</p>
+    </div>
+
+    <script>
+        // 設定符合「臺灣 50 優良 SMART on FHIR」規範的配置
+        const config = {
+            clientId: "my_web_app", // 這裡應替換為您在 Sandbox 註冊的 Client ID
+            scope: "launch openid fhirUser patient/*.read patient/*.write",
+            redirectUri: "index.html"
+        };
+
+        async function startApp() {
+            const params = new URLSearchParams(window.location.search);
+            const iss = params.get('iss');
+            const launch = params.get('launch');
+
+            if (iss && launch) {
+                document.getElementById('status').innerText = "已偵測到信號，正在跳轉至授權頁面...";
+                // 執行 SMART 授權重定向
+                FHIR.oauth2.authorize({
+                    clientId: config.clientId,
+                    scope: config.scope,
+                    redirectUri: config.redirectUri
+                });
+            } else {
+                document.getElementById('loader').style.display = 'none';
+                document.getElementById('status').innerHTML = 
+                    "❌ 錯誤：未偵測到啟動參數 (Launch Context)。<br>此 App 必須從 EHR 系統或 SMART Launcher 啟動。";
+            }
+        }
+
+        // 進入頁面立即執行
+        window.onload = startApp;
+    </script>
+</body>
+</html>
